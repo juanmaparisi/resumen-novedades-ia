@@ -1,16 +1,53 @@
-# Resumen diario de novedades con IA
+# AI Daily News Digest
 
-Workflow de **n8n** que todas las mañanas lee 14 fuentes de noticias, descarta lo repetido y lo irrelevante, usa IA para clasificar lo que queda según un perfil de intereses y manda un resumen por mail.
+🇬🇧 English below · 🇦🇷 [Versión en español](#español)
 
+An **n8n** workflow that reads 14 news sources every morning, drops duplicates and noise, uses AI to rank what's left against an interest profile, and sends a digest by email.
 
 https://github.com/user-attachments/assets/c30dde39-81d1-4a9d-844b-c05835b85f66
 
+## English
 
-## Qué resuelve
+### What it solves
+
+Keeping up with tools and industry news means checking blogs, forums and release notes every day — and most of it isn't useful. This workflow does that review automatically and delivers only what's worth reading, with one sentence explaining why.
+
+### How it works
+
+1. **Collection.** Reads 14 RSS feeds in parallel (n8n and Claude Code releases, OpenAI, Google AI, Product Hunt, Hacker News, Hugging Face, MIT Technology Review and more).
+2. **Normalization.** All sources are mapped to one format: source, title, link, date and summary.
+3. **Filtering.** Old items, duplicate titles and anything already evaluated in the last 7 days (history in PostgreSQL) are discarded.
+4. **Rule-based scoring.** Keywords, pricing changes, deprecations and ad signals rank the items; at most 20 reach the model.
+5. **AI classification.** A single OpenAI call labels each item (*to review*, *idea*, *trend*, *competition*, *irrelevant*) and writes why it matters, returning JSON.
+6. **Delivery and logging.** An HTML email grouped by section is sent via Gmail, and everything evaluated is saved so it never repeats.
+
+### Key design decisions
+
+- **Rules before AI:** filtering with code first keeps costs at one model call per day and makes results predictable.
+- **Database history:** without memory, the same article would show up several days in a row.
+- **Fault tolerance:** a failing feed doesn't stop the run; invalid AI output triggers an alert email instead of breaking the flow.
+- **No-code configuration:** recipient, interest profile, keywords and limits live in a single node — the same workflow works for any person or topic.
+- **Least-privilege database access.**
+
+### Stack
+
+n8n · OpenAI (gpt-4.1-mini) · PostgreSQL · Gmail · RSS
+
+> Setup instructions are in the Spanish section below; node and field names in the workflow are in Spanish.
+
+---
+
+## Español
+
+**Resumen diario de novedades con IA**
+
+Workflow de **n8n** que todas las mañanas lee 14 fuentes de noticias, descarta lo repetido y lo irrelevante, usa IA para clasificar lo que queda según un perfil de intereses y manda un resumen por mail.
+
+### Qué resuelve
 
 Seguir novedades de herramientas y del sector implica revisar blogs, foros y releases todos los días, y la mayoría de lo que aparece no sirve. Este flujo hace esa revisión de forma automática y entrega solo lo que vale la pena leer, con una frase que explica por qué.
 
-## Cómo funciona
+### Cómo funciona
 
 ```mermaid
 flowchart LR
@@ -39,7 +76,7 @@ flowchart LR
 6. **Entrega.** Arma un mail en HTML agrupado por secciones y lo envía por Gmail.
 7. **Registro.** Guarda en el historial todo lo evaluado, enviado o descartado, para no repetirlo.
 
-## Decisiones de diseño
+### Decisiones de diseño
 
 - **Reglas antes que IA.** Filtrar y puntuar con código antes de llamar al modelo reduce el costo a una llamada por día y hace el resultado más predecible. La IA se usa solo donde aporta: entender el contenido y explicarlo.
 - **Historial en base de datos.** Sin memoria, el mismo artículo aparecería varios días seguidos. La tabla guarda lo enviado y también lo descartado.
@@ -50,7 +87,7 @@ flowchart LR
 
 **Comportamiento conocido:** cada ejecución evalúa como máximo 20 noticias. Las que quedan fuera del corte no se registran, así que pueden aparecer en la ejecución siguiente si siguen siendo recientes. Con una ejecución diaria es lo buscado: una buena noticia que no entró hoy puede entrar mañana.
 
-## Configuración
+### Configuración
 
 Todo se ajusta en el nodo **Configuración**:
 
@@ -66,7 +103,7 @@ Todo se ajusta en el nodo **Configuración**:
 
 Las fuentes se cambian agregando o quitando nodos RSS.
 
-## Instalación
+### Instalación
 
 **Requisitos:** n8n (probado en la versión 2.43), una base PostgreSQL, una API key de OpenAI y una cuenta de Gmail.
 
@@ -79,14 +116,14 @@ Las fuentes se cambian agregando o quitando nodos RSS.
 4. **Completar el nodo Configuración** con tu mail y tu perfil.
 5. **Probar** con *Execute workflow* y, si el mail llega bien, activar el workflow.
 
-## Archivos
+### Archivos
 
 | Archivo | Contenido |
 | --- | --- |
 | `resumen-novedades-ia.json` | El workflow para importar en n8n |
 | `schema.sql` | Tabla del historial |
 
-## Tecnologías
+### Tecnologías
 
 n8n · OpenAI (gpt-4.1-mini) · PostgreSQL · Gmail · RSS
 
